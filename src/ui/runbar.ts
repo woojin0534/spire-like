@@ -1,0 +1,15 @@
+import type { RunState } from '../core/types';
+import { ICON } from './art';
+import { esc } from './dom';
+
+/** 맵·노드 화면 상단의 런 정보 막대 */
+export function renderRunBar(run: RunState, title: string): string {
+  return `
+    <header class="topbar">
+      <span class="topbar-hp">${ICON.heart}<b>${run.hp}</b>/${run.maxHp}</span>
+      <span class="topbar-gold">${ICON.coin}<b>${run.gold}</b></span>
+      <span class="topbar-title">${esc(title)}</span>
+      <span class="topbar-deck" title="덱">덱 <b>${run.deck.length}</b></span>
+      <span class="topbar-seed" title="시드">#${run.seed.toString(36).toUpperCase()}</span>
+    </header>`;
+}

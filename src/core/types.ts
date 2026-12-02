@@ -134,3 +134,54 @@ export interface CombatState {
 
 export type CombatAction =
   { type: 'playCard'; cardUid: string; targetUid?: string } | { type: 'endTurn' };
+
+// ───────────────────────── 맵 / 런 ─────────────────────────
+
+export type NodeType = 'combat' | 'elite' | 'rest' | 'shop' | 'event' | 'treasure' | 'boss';
+
+export interface MapNode {
+  /** `${floor}-${col}` */
+  id: string;
+  floor: number;
+  col: number;
+  /** 화면상 가로 위치 (0~1) */
+  x: number;
+  type: NodeType;
+  /** 위층에서 이어지는 노드 id */
+  next: string[];
+}
+
+export interface GameMap {
+  /** floors[0]이 1층, 마지막이 보스 층 */
+  floors: MapNode[][];
+}
+
+export type RunScreen =
+  | { type: 'map' }
+  | { type: 'combat'; nodeType: 'combat' | 'elite' | 'boss'; combat: CombatState }
+  /** 휴식처·상점·이벤트·보물 (마일스톤 5에서 채운다) */
+  | { type: 'node'; nodeType: 'rest' | 'shop' | 'event' | 'treasure' }
+  | { type: 'gameover'; won: boolean };
+
+export interface RunState {
+  seed: number;
+  rng: RngState;
+  hp: number;
+  maxHp: number;
+  gold: number;
+  deck: CardInstance[];
+  /** 새 카드 uid 발급용 */
+  nextCardId: number;
+  map: GameMap;
+  /** 지나온 노드 id (마지막이 현재 위치) */
+  path: string[];
+  screen: RunScreen;
+  /** 직전 일반 전투 조합 (연속 중복 방지) */
+  lastEncounter?: string;
+}
+
+export type RunAction =
+  | { type: 'chooseNode'; nodeId: string }
+  | { type: 'combat'; action: CombatAction }
+  | { type: 'finishCombat' }
+  | { type: 'leaveNode' };

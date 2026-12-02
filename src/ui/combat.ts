@@ -15,6 +15,8 @@ import { esc, prefersReducedMotion } from './dom';
 export interface CombatScreenOptions {
   initial: CombatState;
   title?: string;
+  /** 액션 처리기. 기본은 combatReducer. 런 안에서는 runReducer를 거쳐 새 전투 상태를 돌려준다. */
+  dispatch?: (state: CombatState, action: CombatAction) => CombatState;
   /** 전투가 끝나고 플레이어가 '계속'을 누르면 호출 */
   onFinish: (result: CombatState) => void;
 }
@@ -36,7 +38,7 @@ export function mountCombat(root: HTMLElement, opts: CombatScreenOptions): () =>
   } | null = null;
 
   function dispatch(action: CombatAction): void {
-    const next = combatReducer(state, action);
+    const next = (opts.dispatch ?? combatReducer)(state, action);
     if (next === state) return;
     state = next;
     selected = null;

@@ -1,3 +1,5 @@
+import type { NodeType } from '../core/types';
+
 // 인라인 SVG 그림. 외부 이미지 에셋 없이 캐릭터·적·아이콘을 그린다.
 
 const svg = (body: string, viewBox = '0 0 100 100') =>
@@ -104,6 +106,10 @@ export const ICON = {
     `<path d="M13 2 L5 14 L11 14 L10 22 L19 9 L13 9 Z" fill="currentColor"/>`,
     '0 0 24 24',
   ),
+  coin: svg(
+    `<circle cx="12" cy="12" r="9" fill="currentColor"/><circle cx="12" cy="12" r="6" fill="none" stroke="#0004" stroke-width="1.6"/>`,
+    '0 0 24 24',
+  ),
   heart: svg(
     `<path d="M12 21 Q3 14 3 8 Q3 3 8 3 Q11 3 12 6 Q13 3 16 3 Q21 3 21 8 Q21 14 12 21 Z" fill="currentColor"/>`,
     '0 0 24 24',
@@ -123,5 +129,32 @@ export const CARD_ART: Record<'attack' | 'skill' | 'power', string> = {
   power: svg(
     `<circle cx="32" cy="30" r="18" fill="none" stroke="#f1dca2" stroke-width="4"/><path d="M32 8 L32 18 M32 42 L32 52 M10 30 L20 30 M44 30 L54 30" stroke="#f1dca2" stroke-width="4" stroke-linecap="round"/>`,
     '0 0 64 60',
+  ),
+};
+
+const n = (body: string) => svg(body, '0 0 24 24');
+
+/** 맵 노드 아이콘 */
+export const NODE_ICON: Record<NodeType, string> = {
+  combat: n(
+    `<path d="M5 19 L15 9 M15 9 L17 4 L20 7 L15 9 M19 19 L9 9 M9 9 L7 4 L4 7 L9 9 M4 17 L7 20 M20 17 L17 20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  elite: n(
+    `<path d="M4 4 L8 9 M20 4 L16 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M6 11 Q6 5 12 5 Q18 5 18 11 L18 15 L15 15 L15 19 L9 19 L9 15 L6 15 Z" fill="currentColor"/><circle cx="9.5" cy="11" r="1.6" fill="#1a1424"/><circle cx="14.5" cy="11" r="1.6" fill="#1a1424"/>`,
+  ),
+  rest: n(
+    `<path d="M12 3 Q17 9 14 13 Q16 11 15.5 9 Q19 13 16 17 L8 17 Q5 13 9 9 Q9 12 11 12 Q9 7 12 3 Z" fill="currentColor"/><path d="M4 21 L20 18 M4 18 L20 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
+  ),
+  shop: n(
+    `<path d="M9 6 Q9 3 12 3 Q15 3 15 6" stroke="currentColor" stroke-width="2" fill="none"/><path d="M5 7 L19 7 L18 21 L6 21 Z" fill="currentColor"/><text x="12" y="18" text-anchor="middle" font-size="9" font-weight="900" fill="#1a1424">G</text>`,
+  ),
+  event: n(
+    `<text x="12" y="19" text-anchor="middle" font-size="19" font-weight="900" fill="currentColor">?</text>`,
+  ),
+  treasure: n(
+    `<path d="M3 10 Q3 5 12 5 Q21 5 21 10 Z" fill="currentColor"/><rect x="3" y="10" width="18" height="10" rx="1" fill="currentColor"/><rect x="10" y="9" width="4" height="5" rx="1" fill="#1a1424"/>`,
+  ),
+  boss: n(
+    `<path d="M3 8 L7 12 L12 5 L17 12 L21 8 L19 19 L5 19 Z" fill="currentColor"/><circle cx="12" cy="14" r="2" fill="#1a1424"/>`,
   ),
 };
