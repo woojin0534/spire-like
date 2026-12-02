@@ -91,8 +91,8 @@ kbd {
   max-width: 1100px;
   margin: 0 auto;
   min-height: 100dvh;
-  display: grid;
-  grid-template-rows: auto 1fr auto auto auto;
+  display: flex;
+  flex-direction: column;
   padding: 8px 10px 6px;
   user-select: none;
 }
@@ -136,6 +136,7 @@ kbd {
   gap: 12px;
   padding: 16px 4px 4px;
   min-height: 220px;
+  flex: 1;
 }
 .enemies {
   display: flex;
@@ -1103,5 +1104,127 @@ kbd {
   .option kbd,
   .btn kbd {
     display: none;
+  }
+}
+
+/* ───────── 유물 ───────── */
+.relic-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 6px;
+}
+.relic {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  padding: 3px;
+  border-radius: 50%;
+  background: #0006;
+  border: 1px solid #e8c26a55;
+  cursor: help;
+  flex: none;
+}
+.relic.flash {
+  animation: relic-flash 0.8s;
+}
+@keyframes relic-flash {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 #e8c26a;
+  }
+  30% {
+    transform: scale(1.35);
+    box-shadow: 0 0 14px 4px #e8c26aaa;
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+.relic--big {
+  width: 48px;
+  height: 48px;
+  padding: 6px;
+}
+.relic-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+.relic-card b {
+  display: block;
+  color: var(--gold);
+}
+.relic-card small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.relic-gain {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  margin: 8px 0;
+  border-radius: 12px;
+  background: #e8c26a14;
+  border: 1px solid #e8c26a55;
+}
+.relic-gain > small {
+  color: var(--gold);
+  font-weight: 700;
+}
+.shop-relics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin: 10px 0 4px;
+}
+.shop-relic {
+  position: relative;
+  padding: 10px 12px 28px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #362e48;
+  cursor: pointer;
+  max-width: 260px;
+}
+.shop-relic:not(:disabled):hover {
+  border-color: var(--gold);
+  background: #43395a;
+}
+.shop-relic:disabled {
+  cursor: not-allowed;
+}
+.shop-relic.is-sold {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.shop-relic .price {
+  bottom: 6px;
+}
+
+/* ───────── 엘리트·보스 ───────── */
+.unit--large {
+  width: clamp(130px, 34vw, 230px);
+}
+.combat--large .battlefield {
+  background: radial-gradient(ellipse at 75% 70%, #5a1f2a55, transparent 60%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .relic.flash {
+    animation: none;
+    box-shadow: 0 0 10px 2px #e8c26aaa;
+  }
+}
+@media (max-width: 600px) {
+  .relic {
+    width: 24px;
+    height: 24px;
+  }
+  .unit--large {
+    width: 150px;
   }
 }

@@ -66,6 +66,7 @@ const defs: EnemyDef[] = [
   // ── 엘리트 ──
   {
     id: 'ogre',
+    large: true,
     name: '오우거 족장',
     hp: [82, 86],
     moves: {
@@ -83,6 +84,7 @@ const defs: EnemyDef[] = [
   },
   {
     id: 'shadowKnight',
+    large: true,
     name: '그림자 기사',
     hp: [68, 72],
     moves: {
@@ -108,6 +110,7 @@ const defs: EnemyDef[] = [
   // ── 보스 ──
   {
     id: 'golem',
+    large: true,
     name: '고대 골렘',
     hp: [190, 190],
     moves: {

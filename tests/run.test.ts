@@ -199,6 +199,7 @@ describe('상점', () => {
           { defId: 'cleave', price: 50, sold: false },
           { defId: 'inflame', price: 150, sold: false },
         ],
+        relics: [],
         removePrice: SHOP_REMOVE_PRICE,
         removeUsed: false,
       },

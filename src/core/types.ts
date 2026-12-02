@@ -79,6 +79,8 @@ export interface EnemyDef {
   hp: [min: number, max: number];
   moves: Record<string, EnemyMove>;
   pattern: EnemyPattern;
+  /** 엘리트·보스처럼 크게 그릴 적 */
+  large?: boolean;
 }
 
 export interface Combatant {
@@ -107,7 +109,8 @@ export type CombatEvent =
   | { kind: 'block'; target: TargetRef; amount: number }
   | { kind: 'heal'; target: TargetRef; amount: number }
   | { kind: 'status'; target: TargetRef; status: StatusKey; amount: number }
-  | { kind: 'death'; target: TargetRef };
+  | { kind: 'death'; target: TargetRef }
+  | { kind: 'relic'; relicId: string };
 
 /** 'player' 또는 적의 uid */
 export type TargetRef = 'player' | string;
@@ -130,6 +133,8 @@ export interface CombatState {
   rng: RngState;
   log: string[];
   events: CombatEvent[];
+  /** 보유 유물 id (전투 중 발동) */
+  relics: string[];
 }
 
 export type CombatAction =
@@ -162,16 +167,30 @@ export interface ShopCard {
   sold: boolean;
 }
 
+export interface ShopRelic {
+  relicId: string;
+  price: number;
+  sold: boolean;
+}
+
 export type RunScreen =
   | { type: 'map' }
   | { type: 'combat'; nodeType: 'combat' | 'elite' | 'boss'; combat: CombatState }
   /** 전투 보상: 골드는 이미 지급됨. 카드 3장 중 1장 또는 건너뛰기 */
-  | { type: 'reward'; gold: number; cards: string[] }
+  /** relic: 엘리트 보상으로 이미 지급된 유물 */
+  | { type: 'reward'; gold: number; cards: string[]; relic?: string }
   | { type: 'rest' }
-  | { type: 'shop'; cards: ShopCard[]; removePrice: number; removeUsed: boolean }
+  | {
+      type: 'shop';
+      cards: ShopCard[];
+      relics: ShopRelic[];
+      removePrice: number;
+      removeUsed: boolean;
+    }
   /** result가 있으면 선택을 마친 상태 */
   | { type: 'event'; eventId: string; result?: string[] }
-  | { type: 'treasure'; gold: number }
+  /** 유물이 다 떨어지면 골드만 */
+  | { type: 'treasure'; gold: number; relic?: string }
   | { type: 'gameover'; won: boolean };
 
 /** 이벤트 등 런 단위 효과 */
@@ -219,6 +238,7 @@ export interface RunState {
   lastEncounter?: string;
   /** 이미 본 이벤트 */
   seenEvents: string[];
+  relics: string[];
 }
 
 export type RunAction =
@@ -229,7 +249,28 @@ export type RunAction =
   | { type: 'restHeal' }
   | { type: 'restUpgrade'; cardUid: string }
   | { type: 'buyCard'; index: number }
+  | { type: 'buyRelic'; index: number }
   | { type: 'removeCard'; cardUid: string }
   | { type: 'eventChoice'; index: number }
   /** 보상 건너뛰기, 상점·이벤트·보물에서 떠나기 */
   | { type: 'leave' };
+
+// ───────────────────────── 유물 ─────────────────────────
+
+export type RelicTrigger =
+  /** 전투 첫 턴 시작 시 (방어도 초기화 뒤, 드로우 전) */
+  | { on: 'combatStart'; effects: Effect[] }
+  /** 매 턴 시작 시. every가 있으면 N턴마다 */
+  | { on: 'turnStart'; every?: number; effects: Effect[] }
+  /** 전투 승리 후 */
+  | { on: 'combatWin'; runEffects: RunEffect[] }
+  /** 얻는 즉시 */
+  | { on: 'pickup'; runEffects: RunEffect[] };
+
+export interface RelicDef {
+  id: string;
+  name: string;
+  desc: string;
+  rarity: 'common' | 'rare';
+  triggers: RelicTrigger[];
+}

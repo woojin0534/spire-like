@@ -3,6 +3,7 @@
 import { CARDS, REWARD_POOL, STARTER_DECK } from '../data/cards';
 import { ENCOUNTERS } from '../data/enemies';
 import { EVENTS } from '../data/events';
+import { RELIC_PRICE, RELICS } from '../data/relics';
 import { cardName, getCardDef, makeCard, makeDeck } from './cards';
 import { combatReducer, createCombat } from './combat';
 import { generateMap, getNode } from './map';
@@ -15,6 +16,7 @@ export const REST_HEAL_RATIO = 0.3;
 export const REWARD_CARD_COUNT = 3;
 export const SHOP_CARD_COUNT = 5;
 export const SHOP_REMOVE_PRICE = 75;
+export const SHOP_RELIC_COUNT = 2;
 
 /** 노드 종류별 전투 보상 */
 const COMBAT_REWARD = {
@@ -38,6 +40,7 @@ export function createRun(seed: number): RunState {
     path: [],
     screen: { type: 'map' },
     seenEvents: [],
+    relics: [],
   };
 }
 
@@ -85,14 +88,26 @@ export function runReducer(run: RunState, action: RunAction): RunState {
       if (s.type !== 'combat' || s.combat.phase === 'player') return run;
       return produce(run, (d) => {
         d.hp = s.combat.player.hp;
-        if (s.combat.phase === 'lost') d.screen = { type: 'gameover', won: false };
-        else if (s.nodeType === 'boss') d.screen = { type: 'gameover', won: true };
-        else {
-          const cfg = COMBAT_REWARD[s.nodeType];
-          const gold = nextInt(d.rng, cfg.gold[0], cfg.gold[1]);
-          d.gold += gold;
-          d.screen = { type: 'reward', gold, cards: rollRewardCards(d, cfg.rareChance) };
+        if (s.combat.phase === 'lost') {
+          d.screen = { type: 'gameover', won: false };
+          return;
         }
+        for (const id of d.relics) {
+          for (const t of RELICS[id]?.triggers ?? []) {
+            if (t.on === 'combatWin') applyRunEffects(d, t.runEffects);
+          }
+        }
+        if (s.nodeType === 'boss') {
+          d.screen = { type: 'gameover', won: true };
+          return;
+        }
+        const cfg = COMBAT_REWARD[s.nodeType];
+        const gold = nextInt(d.rng, cfg.gold[0], cfg.gold[1]);
+        d.gold += gold;
+        const cards = rollRewardCards(d, cfg.rareChance);
+        const relic = s.nodeType === 'elite' ? rollRelic(d) : undefined;
+        if (relic) gainRelic(d, relic);
+        d.screen = { type: 'reward', gold, cards, ...(relic ? { relic } : {}) };
       });
     }
 
@@ -133,6 +148,18 @@ export function runReducer(run: RunState, action: RunAction): RunState {
         d.gold -= item.price;
         d.screen.cards[action.index]!.sold = true;
         addCard(d, item.defId);
+      });
+    }
+
+    case 'buyRelic': {
+      if (s.type !== 'shop') return run;
+      const item = s.relics[action.index];
+      if (!item || item.sold || item.price > run.gold) return run;
+      return produce(run, (d) => {
+        if (d.screen.type !== 'shop') return;
+        d.gold -= item.price;
+        d.screen.relics[action.index]!.sold = true;
+        gainRelic(d, item.relicId);
       });
     }
 
@@ -203,6 +230,7 @@ function enterNode(d: RunState, node: MapNode): void {
           enemyIds,
           playerHp: d.hp,
           playerMaxHp: d.maxHp,
+          relics: d.relics,
         }),
       };
       return;
@@ -214,6 +242,7 @@ function enterNode(d: RunState, node: MapNode): void {
       d.screen = {
         type: 'shop',
         cards: rollShopCards(d),
+        relics: rollShopRelics(d),
         removePrice: SHOP_REMOVE_PRICE,
         removeUsed: false,
       };
@@ -227,12 +256,46 @@ function enterNode(d: RunState, node: MapNode): void {
       return;
     }
     case 'treasure': {
-      // 유물은 마일스톤 6에서 추가
-      const gold = nextInt(d.rng, 50, 80);
-      d.gold += gold;
-      d.screen = { type: 'treasure', gold };
+      const relic = rollRelic(d);
+      if (relic) {
+        gainRelic(d, relic);
+        d.screen = { type: 'treasure', gold: 0, relic };
+      } else {
+        const gold = nextInt(d.rng, 50, 80);
+        d.gold += gold;
+        d.screen = { type: 'treasure', gold };
+      }
       return;
     }
+  }
+}
+
+/** 아직 없는 유물 하나 (exclude 제외). 남은 게 없으면 undefined */
+function rollRelic(d: RunState, exclude: readonly string[] = []): string | undefined {
+  const pool = Object.keys(RELICS).filter((id) => !d.relics.includes(id) && !exclude.includes(id));
+  return pool.length ? pick(d.rng, pool) : undefined;
+}
+
+function rollShopRelics(d: RunState) {
+  const out: { relicId: string; price: number; sold: boolean }[] = [];
+  for (let i = 0; i < SHOP_RELIC_COUNT; i++) {
+    const relicId = rollRelic(
+      d,
+      out.map((r) => r.relicId),
+    );
+    if (!relicId) break;
+    const [lo, hi] = RELIC_PRICE[RELICS[relicId]!.rarity];
+    out.push({ relicId, price: nextInt(d.rng, lo, hi), sold: false });
+  }
+  return out;
+}
+
+/** 유물 획득 + 즉시 발동 효과 */
+export function gainRelic(d: RunState, relicId: string): void {
+  if (d.relics.includes(relicId)) return;
+  d.relics.push(relicId);
+  for (const t of RELICS[relicId]?.triggers ?? []) {
+    if (t.on === 'pickup') applyRunEffects(d, t.runEffects);
   }
 }
 

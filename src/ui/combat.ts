@@ -1,5 +1,12 @@
 // 전투 화면. 상태는 core/combat의 reducer로만 바꾸고, 여기서는 그리기와 입력만 담당한다.
-import { aliveEnemies, canPlayCard, combatReducer, getIntent, PLAYER_ENERGY } from '../core/combat';
+import {
+  aliveEnemies,
+  canPlayCard,
+  combatReducer,
+  getEnemyDef,
+  getIntent,
+  PLAYER_ENERGY,
+} from '../core/combat';
 import { cardNeedsTarget, STATUS_INFO } from '../core/cards';
 import type {
   CardInstance,
@@ -11,6 +18,7 @@ import type {
 } from '../core/types';
 import { enemyArt, ICON, PLAYER_ART } from './art';
 import { renderCardFace } from './card';
+import { renderRelicBar } from './relics';
 import { esc, prefersReducedMotion } from './dom';
 
 export interface CombatScreenOptions {
@@ -78,12 +86,15 @@ export function mountCombat(root: HTMLElement, opts: CombatScreenOptions): () =>
     const { player } = state;
     const targeting = selected !== null;
     root.innerHTML = `
-      <div class="combat ${targeting ? 'is-targeting' : ''}">
+      <div class="combat ${targeting ? 'is-targeting' : ''} ${
+        state.enemies.some((e) => getEnemyDef(e.defId).large) ? 'combat--large' : ''
+      }">
         <header class="topbar">
           <span class="topbar-hp">${ICON.heart}<b>${player.hp}</b>/${player.maxHp}</span>
           <span class="topbar-title">${esc(opts.title ?? '전투')}</span>
           <span class="topbar-turn">${state.turn}턴</span>
         </header>
+        ${renderRelicBar(state.relics)}
 
         <section class="battlefield">
           <div class="unit unit--player" data-ref="player">
@@ -157,7 +168,7 @@ export function mountCombat(root: HTMLElement, opts: CombatScreenOptions): () =>
     if (intent.buff) parts.push(`<span class="intent-buff">${ICON.buff}</span>`);
     if (intent.debuff) parts.push(`<span class="intent-debuff">${ICON.debuff}</span>`);
     return `
-      <button class="unit unit--enemy" data-ref="${e.uid}" data-target="${e.uid}"
+      <button class="unit unit--enemy ${getEnemyDef(e.defId).large ? 'unit--large' : ''}" data-ref="${e.uid}" data-target="${e.uid}"
         aria-label="${esc(`${index + 1}. ${e.name}, 체력 ${e.hp}/${e.maxHp}, 다음 행동 ${intent.moveName}`)}">
         <div class="intent" title="${esc(intent.moveName)}">${parts.join('')}</div>
         <div class="unit-art">${enemyArt(e.defId)}</div>
@@ -213,6 +224,11 @@ export function mountCombat(root: HTMLElement, opts: CombatScreenOptions): () =>
     const reduced = prefersReducedMotion();
     const counts = new Map<string, number>();
     for (const ev of events) {
+      if (ev.kind === 'relic') {
+        const icon = root.querySelector<HTMLElement>(`.relic[data-relic="${ev.relicId}"]`);
+        if (icon) restartAnim(icon, 'flash');
+        continue;
+      }
       const unit = root.querySelector<HTMLElement>(`[data-ref="${ev.target}"]`);
       if (!unit) continue;
       const n = counts.get(ev.target) ?? 0;
@@ -389,6 +405,7 @@ export function mountCombat(root: HTMLElement, opts: CombatScreenOptions): () =>
   root.addEventListener('click', onClick, opt);
   window.addEventListener('keydown', onKey, opt);
   render();
+  animate(state.events); // 첫 턴 유물 발동 등
 
   return () => {
     ac.abort();

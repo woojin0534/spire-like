@@ -1,6 +1,7 @@
 // 전투 규칙. combatReducer(state, action) → 새 state.
 // 내부에서는 state를 structuredClone한 draft만 수정하므로 입력 state는 절대 바뀌지 않는다.
 import { ENEMIES } from '../data/enemies';
+import { RELICS } from '../data/relics';
 import { cardName, getCardStats, needsTarget, STATUS_INFO } from './cards';
 import { createRng, nextInt, shuffle, weightedPick } from './rng';
 import type {
@@ -119,6 +120,7 @@ export interface CreateCombatOptions {
   enemyIds: readonly string[];
   playerHp: number;
   playerMaxHp: number;
+  relics?: readonly string[];
 }
 
 export function createCombat(opts: CreateCombatOptions): CombatState {
@@ -156,6 +158,7 @@ export function createCombat(opts: CreateCombatOptions): CombatState {
     rng,
     log: [`전투 시작: ${enemies.map((e) => e.name).join(', ')}`],
     events: [],
+    relics: [...(opts.relics ?? [])],
   };
   startPlayerTurn(draft);
   return draft;
@@ -208,7 +211,25 @@ function startPlayerTurn(d: CombatState): void {
   d.player.block = 0;
   d.player.energy = PLAYER_ENERGY;
   d.log.push(`── ${d.turn}턴 ──`);
-  drawCards(d, HAND_SIZE);
+  triggerRelics(d);
+  if (d.phase === 'player') drawCards(d, HAND_SIZE);
+}
+
+/** 턴 시작 시 유물 발동 (첫 턴이면 전투 시작 유물도) */
+function triggerRelics(d: CombatState): void {
+  for (const id of d.relics) {
+    const def = RELICS[id];
+    if (!def) continue;
+    for (const t of def.triggers) {
+      const fires =
+        (t.on === 'combatStart' && d.turn === 1) ||
+        (t.on === 'turnStart' && (!t.every || d.turn % t.every === 0));
+      if (!fires || !('effects' in t)) continue;
+      d.events.push({ kind: 'relic', relicId: id });
+      d.log.push(`유물 발동: ${def.name}`);
+      runEffects(d, 'player', t.effects);
+    }
+  }
 }
 
 function drawCards(d: CombatState, count: number): void {

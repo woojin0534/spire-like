@@ -1,6 +1,7 @@
 import type { RunState } from '../core/types';
 import { ICON } from './art';
 import { esc } from './dom';
+import { renderRelicBar } from './relics';
 
 /** 맵·노드 화면 상단의 런 정보 막대 */
 export function renderRunBar(run: RunState, title: string): string {
@@ -11,5 +12,6 @@ export function renderRunBar(run: RunState, title: string): string {
       <span class="topbar-title">${esc(title)}</span>
       <span class="topbar-deck" title="덱">덱 <b>${run.deck.length}</b></span>
       <span class="topbar-seed" title="시드">#${run.seed.toString(36).toUpperCase()}</span>
-    </header>`;
+    </header>
+    ${renderRelicBar(run.relics)}`;
 }

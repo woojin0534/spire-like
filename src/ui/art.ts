@@ -158,3 +158,31 @@ export const NODE_ICON: Record<NodeType, string> = {
     `<path d="M3 8 L7 12 L12 5 L17 12 L21 8 L19 19 L5 19 Z" fill="currentColor"/><circle cx="12" cy="14" r="2" fill="#1a1424"/>`,
   ),
 };
+
+/** 유물 아이콘 */
+export const RELIC_ICON: Record<string, string> = {
+  ironShield: n(
+    `<path d="M12 2 L20 5 L20 11 Q20 18 12 22 Q4 18 4 11 L4 5 Z" fill="#8a97b5" stroke="#d8dde8" stroke-width="1.2"/><path d="M12 5 L12 19 M7 10 L17 10" stroke="#3d4a66" stroke-width="2"/>`,
+  ),
+  hourglass: n(
+    `<path d="M6 3 L18 3 M6 21 L18 21" stroke="#c9a227" stroke-width="2.2" stroke-linecap="round"/><path d="M7 3 Q7 10 12 12 Q17 10 17 3 Z M7 21 Q7 14 12 12 Q17 14 17 21 Z" fill="#9fd3ff" opacity=".85" stroke="#c9a227" stroke-width="1.2"/><path d="M9 19 L15 19 L12 15 Z" fill="#e8c26a"/>`,
+  ),
+  rageMask: n(
+    `<path d="M4 6 Q12 2 20 6 Q20 16 12 21 Q4 16 4 6 Z" fill="#b33a3a" stroke="#ff8a8a" stroke-width="1"/><path d="M7 10 L10.5 11.5 M17 10 L13.5 11.5" stroke="#1a0a0a" stroke-width="2" stroke-linecap="round"/><path d="M9 16 Q12 14 15 16" stroke="#1a0a0a" stroke-width="1.8" fill="none"/>`,
+  ),
+  leatherBoots: n(
+    `<path d="M8 3 L14 3 L14 13 L20 16 Q21 20 18 20 L6 20 Q5 20 5 18 L8 13 Z" fill="#8a5a32" stroke="#c9905a" stroke-width="1"/><path d="M8 7 L14 7" stroke="#5b3a1e" stroke-width="1.6"/>`,
+  ),
+  burningHeart: n(
+    `<path d="M12 21 Q3 14 3 8.5 Q3 4 7.5 4 Q10.5 4 12 7 Q13.5 4 16.5 4 Q21 4 21 8.5 Q21 14 12 21 Z" fill="#e05a5a"/><path d="M12 17 Q9 14 11 11 Q11 13 12.5 13 Q12 10 14 8.5 Q16 12 14 15.5 Q13 17 12 17 Z" fill="#ffd37a"/>`,
+  ),
+  giantHeart: n(
+    `<path d="M12 21 Q3 14 3 8.5 Q3 4 7.5 4 Q10.5 4 12 7 Q13.5 4 16.5 4 Q21 4 21 8.5 Q21 14 12 21 Z" fill="#a33" stroke="#ff8a8a" stroke-width="1.2"/><path d="M12 9 L12 16 M8.5 12.5 L15.5 12.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`,
+  ),
+  prepScroll: n(
+    `<rect x="5" y="4" width="14" height="16" rx="2" fill="#e8dcb8"/><rect x="3" y="3" width="18" height="3" rx="1.5" fill="#b08a3e"/><rect x="3" y="18" width="18" height="3" rx="1.5" fill="#b08a3e"/><path d="M8 9 L16 9 M8 12 L16 12 M8 15 L13 15" stroke="#7a5a2a" stroke-width="1.4"/>`,
+  ),
+  hexDoll: n(
+    `<circle cx="12" cy="7" r="4.5" fill="#c9a77a"/><path d="M8 11 L16 11 L17 20 L7 20 Z" fill="#a58660"/><path d="M5 13 L19 13" stroke="#a58660" stroke-width="2.4" stroke-linecap="round"/><path d="M10 6 L11 7 M11 6 L10 7 M13 6 L14 7 M14 6 L13 7" stroke="#2a1a0a" stroke-width="1"/><path d="M15 3 L19 15" stroke="#d8dde8" stroke-width="1.2"/><circle cx="15" cy="3" r="1.2" fill="#e05a5a"/>`,
+  ),
+};

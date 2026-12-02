@@ -6,6 +6,7 @@ import { EVENTS } from '../data/events';
 import { ICON, NODE_ICON } from './art';
 import { previewCard, renderCardFace } from './card';
 import { esc } from './dom';
+import { renderRelicCard } from './relics';
 import { renderRunBar } from './runbar';
 
 type Go = (action: RunAction) => void;
@@ -141,6 +142,7 @@ export function mountReward(root: HTMLElement, run: RunState, go: Go): () => voi
       <div class="panel reward-panel">
         <h2 class="win">승리!</h2>
         <p class="gold-line">${ICON.coin} 골드 <b>+${s.gold}</b></p>
+        ${s.relic ? `<div class="relic-gain"><small>유물 획득</small>${renderRelicCard(s.relic)}</div>` : ''}
         <h3>카드를 한 장 고르세요</h3>
         <div class="card-row">
           ${s.cards
@@ -240,6 +242,20 @@ export function mountShop(root: HTMLElement, run: RunState, go: Go): () => void 
             })
             .join('')}
         </div>
+        ${
+          s.relics.length
+            ? `<div class="shop-relics">${s.relics
+                .map((r, i) => {
+                  const afford = run.gold >= r.price;
+                  return `<button class="shop-relic ${r.sold ? 'is-sold' : ''}" data-action="buy-relic" data-arg="${i}"
+                    ${r.sold || !afford ? 'disabled' : ''}>
+                    ${renderRelicCard(r.relicId)}
+                    <span class="price ${afford ? '' : 'is-short'}">${r.sold ? '판매됨' : `${ICON.coin}${r.price}`}</span>
+                  </button>`;
+                })
+                .join('')}</div>`
+            : ''
+        }
         <div class="shop-services">
           <button class="choice" data-action="remove" ${canRemove ? '' : 'disabled'}>
             <b>카드 제거</b>
@@ -251,6 +267,7 @@ export function mountShop(root: HTMLElement, run: RunState, go: Go): () => void 
       ${pick ? renderDeckPick(pick) : ''}`,
     handlers: {
       buy: (i) => go({ type: 'buyCard', index: Number(i) }),
+      'buy-relic': (i) => go({ type: 'buyRelic', index: Number(i) }),
       remove: () => {
         pick = { title: '제거할 카드', cards: run.deck, selected: null, confirmLabel: '제거' };
         rerender();
@@ -317,7 +334,11 @@ export function mountTreasure(root: HTMLElement, run: RunState, go: Go): () => v
       <div class="panel node-panel">
         <div class="node-icon map-node--treasure">${NODE_ICON.treasure}</div>
         <h2>보물 상자</h2>
-        <p class="gold-line">${ICON.coin} 골드 <b>+${s.gold}</b></p>
+        ${
+          s.relic
+            ? `<div class="relic-gain"><small>유물 획득</small>${renderRelicCard(s.relic)}</div>`
+            : `<p class="gold-line">${ICON.coin} 골드 <b>+${s.gold}</b></p>`
+        }
         <button class="btn btn-primary" data-action="leave">계속</button>
       </div>`,
     handlers: { leave: () => go({ type: 'leave' }) },
@@ -333,7 +354,7 @@ export function mountGameOver(root: HTMLElement, run: RunState, onRestart: () =>
       ${renderRunBar(run, won ? '승리' : '패배')}
       <div class="panel node-panel">
         <h2 class="${won ? 'win' : 'lose'}">${won ? '첨탑 정복!' : '원정 실패'}</h2>
-        <p>${run.path.length}층 도달 · 덱 ${run.deck.length}장 (강화 ${upgraded}) · 골드 ${run.gold}</p>
+        <p>${run.path.length}층 도달 · 덱 ${run.deck.length}장 (강화 ${upgraded}) · 유물 ${run.relics.length} · 골드 ${run.gold}</p>
         <details class="deck-list"><summary>최종 덱</summary>
           <p>${run.deck.map((c) => esc(cardName(c))).join(', ')}</p>
         </details>
