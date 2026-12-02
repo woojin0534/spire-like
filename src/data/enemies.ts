@@ -5,9 +5,9 @@ const defs: EnemyDef[] = [
   {
     id: 'slime',
     name: '산성 슬라임',
-    hp: [26, 30],
+    hp: [22, 26],
     moves: {
-      tackle: { name: '몸통 박치기', effects: [{ type: 'damage', amount: 10 }] },
+      tackle: { name: '몸통 박치기', effects: [{ type: 'damage', amount: 8 }] },
       spit: {
         name: '산성 침',
         effects: [
@@ -112,23 +112,22 @@ const defs: EnemyDef[] = [
     id: 'golem',
     large: true,
     name: '고대 골렘',
-    hp: [190, 190],
+    hp: [160, 160],
     moves: {
       activate: {
         name: '가동',
         effects: [
-          { type: 'block', amount: 20 },
+          { type: 'block', amount: 14 },
           { type: 'applyStatus', status: 'strength', amount: 2, target: 'self' },
         ],
       },
-      crush: { name: '분쇄', effects: [{ type: 'damage', amount: 28 }] },
+      crush: { name: '분쇄', effects: [{ type: 'damage', amount: 24 }] },
       barrage: { name: '연속 타격', effects: [{ type: 'damage', amount: 6, times: 3 }] },
       tremor: {
         name: '지진',
         effects: [
           { type: 'damage', amount: 8 },
           { type: 'applyStatus', status: 'weak', amount: 2, target: 'target' },
-          { type: 'applyStatus', status: 'vulnerable', amount: 2, target: 'target' },
         ],
       },
     },
@@ -146,7 +145,18 @@ export const ENEMIES: Readonly<Record<string, EnemyDef>> = Object.fromEntries(
 
 /** 전투 조합 (적 id 목록) */
 export const ENCOUNTERS = {
-  normal: [['slime', 'slime'], ['cultist'], ['beetle'], ['bandit'], ['slime', 'bandit']],
+  /** 1~4층 일반 전투 */
+  normal: [['slime', 'slime'], ['cultist'], ['beetle'], ['bandit']],
+  /** 5층부터 일반 전투 */
+  hard: [
+    ['slime', 'bandit'],
+    ['beetle', 'slime'],
+    ['cultist', 'slime'],
+    ['bandit', 'bandit'],
+  ],
   elite: [['ogre'], ['shadowKnight']],
   boss: [['golem']],
 } as const satisfies Record<string, readonly (readonly string[])[]>;
+
+/** 이 층부터 어려운 일반 전투 (0부터 셈) */
+export const HARD_ENCOUNTER_FLOOR = 4;

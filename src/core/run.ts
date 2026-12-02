@@ -1,7 +1,7 @@
 // 런 전체 상태 전이: 맵 → 노드(전투·휴식처·상점·이벤트·보물) → 맵 … → 보스 → 게임 종료
 // 입력 state는 바꾸지 않고, structuredClone한 draft만 수정해 돌려준다.
 import { CARDS, REWARD_POOL, STARTER_DECK } from '../data/cards';
-import { ENCOUNTERS } from '../data/enemies';
+import { ENCOUNTERS, HARD_ENCOUNTER_FLOOR } from '../data/enemies';
 import { EVENTS } from '../data/events';
 import { RELIC_PRICE, RELICS } from '../data/relics';
 import { cardName, getCardDef, makeCard, makeDeck } from './cards';
@@ -217,7 +217,9 @@ function enterNode(d: RunState, node: MapNode): void {
     case 'boss': {
       const pool: readonly (readonly string[])[] =
         node.type === 'combat'
-          ? ENCOUNTERS.normal.filter((e) => e.join('+') !== d.lastEncounter)
+          ? ENCOUNTERS[node.floor >= HARD_ENCOUNTER_FLOOR ? 'hard' : 'normal'].filter(
+              (e) => e.join('+') !== d.lastEncounter,
+            )
           : ENCOUNTERS[node.type];
       const enemyIds = pick(d.rng, pool);
       if (node.type === 'combat') d.lastEncounter = enemyIds.join('+');

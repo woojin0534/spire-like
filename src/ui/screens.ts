@@ -1,9 +1,10 @@
 // 전투 외 화면: 보상, 휴식처, 상점, 이벤트, 보물, 게임 종료
 import { cardName } from '../core/cards';
-import { meetsRequirement, restHealAmount, upgradableCards } from '../core/run';
+import { currentNode, meetsRequirement, restHealAmount, upgradableCards } from '../core/run';
+import { seedFromText, seedToText } from '../core/save';
 import type { CardInstance, RunAction, RunState } from '../core/types';
 import { EVENTS } from '../data/events';
-import { ICON, NODE_ICON } from './art';
+import { ICON, NODE_ICON, PLAYER_ART } from './art';
 import { previewCard, renderCardFace } from './card';
 import { esc } from './dom';
 import { renderRelicCard } from './relics';
@@ -345,7 +346,12 @@ export function mountTreasure(root: HTMLElement, run: RunState, go: Go): () => v
   }));
 }
 
-export function mountGameOver(root: HTMLElement, run: RunState, onRestart: () => void): () => void {
+export interface GameOverOptions {
+  onRestart: (seed?: number) => void;
+  onTitle: () => void;
+}
+
+export function mountGameOver(root: HTMLElement, run: RunState, opts: GameOverOptions): () => void {
   if (run.screen.type !== 'gameover') throw new Error('게임 종료 아님');
   const won = run.screen.won;
   const upgraded = run.deck.filter((c) => c.upgraded).length;
@@ -355,11 +361,67 @@ export function mountGameOver(root: HTMLElement, run: RunState, onRestart: () =>
       <div class="panel node-panel">
         <h2 class="${won ? 'win' : 'lose'}">${won ? '첨탑 정복!' : '원정 실패'}</h2>
         <p>${run.path.length}층 도달 · 덱 ${run.deck.length}장 (강화 ${upgraded}) · 유물 ${run.relics.length} · 골드 ${run.gold}</p>
+        <p class="muted">시드 <b>${seedToText(run.seed)}</b></p>
         <details class="deck-list"><summary>최종 덱</summary>
           <p>${run.deck.map((c) => esc(cardName(c))).join(', ')}</p>
         </details>
-        <button class="btn btn-primary" data-action="restart">새 원정 시작</button>
+        <div class="btn-row">
+          <button class="btn btn-primary" data-action="restart">새 원정</button>
+          <button class="btn" data-action="same-seed">같은 시드로 다시</button>
+          <button class="btn" data-action="title">타이틀로</button>
+        </div>
       </div>`,
-    handlers: { restart: onRestart },
+    handlers: {
+      restart: () => opts.onRestart(),
+      'same-seed': () => opts.onRestart(run.seed),
+      title: opts.onTitle,
+    },
+  }));
+}
+
+export interface TitleOptions {
+  saved: RunState | null;
+  onContinue: () => void;
+  onNew: (seed?: number) => void;
+}
+
+export function mountTitle(root: HTMLElement, opts: TitleOptions): () => void {
+  const saved = opts.saved;
+  const floor = saved ? (currentNode(saved)?.floor ?? -1) + 1 : 0;
+  // 전투 중 저장이면 전투 안의 체력이 실제 체력
+  const hp = saved?.screen.type === 'combat' ? saved.screen.combat.player.hp : saved?.hp;
+  return mountScreen(root, () => ({
+    render: () => `
+      <div class="title">
+        <div class="title-art">${PLAYER_ART}</div>
+        <h1>첨탑 원정대</h1>
+        <p class="muted">카드로 싸우며 15층 첨탑의 꼭대기까지</p>
+        <div class="panel title-panel">
+          ${
+            saved
+              ? `<button class="btn btn-primary btn-wide" data-action="continue">
+                  이어하기 <small>${floor ? `${floor}층` : '출발 전'} · 체력 ${hp}/${saved.maxHp}</small>
+                </button>`
+              : ''
+          }
+          <form class="seed-form" onsubmit="return false">
+            <label for="seed-input">시드 (비우면 무작위)</label>
+            <div class="seed-row">
+              <input id="seed-input" name="seed" maxlength="24" autocomplete="off"
+                placeholder="예: ${seedToText(1234567)}" />
+              <button class="btn ${saved ? '' : 'btn-primary'}" type="submit" data-action="new">새 원정</button>
+            </div>
+          </form>
+          ${saved ? '<p class="muted small">새 원정을 시작하면 진행 중인 원정은 사라집니다.</p>' : ''}
+        </div>
+        <p class="muted small help">조작: 카드 클릭·드래그 · 숫자키로 카드 선택 · E 턴 종료</p>
+      </div>`,
+    handlers: {
+      continue: opts.onContinue,
+      new: () => {
+        const text = root.querySelector<HTMLInputElement>('#seed-input')?.value ?? '';
+        opts.onNew(seedFromText(text) ?? undefined);
+      },
+    },
   }));
 }

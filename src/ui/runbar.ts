@@ -1,3 +1,4 @@
+import { seedToText } from '../core/save';
 import type { RunState } from '../core/types';
 import { ICON } from './art';
 import { esc } from './dom';
@@ -11,7 +12,7 @@ export function renderRunBar(run: RunState, title: string): string {
       <span class="topbar-gold">${ICON.coin}<b>${run.gold}</b></span>
       <span class="topbar-title">${esc(title)}</span>
       <span class="topbar-deck" title="덱">덱 <b>${run.deck.length}</b></span>
-      <span class="topbar-seed" title="시드">#${run.seed.toString(36).toUpperCase()}</span>
+      <span class="topbar-seed" title="시드">#${seedToText(run.seed)}</span>
     </header>
     ${renderRelicBar(run.relics)}`;
 }

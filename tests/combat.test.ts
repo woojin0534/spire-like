@@ -73,8 +73,9 @@ describe('전투 시작', () => {
   it('적 체력은 정의된 범위 안', () => {
     const s = setup({ enemies: ['slime', 'slime'] });
     for (const e of s.enemies) {
-      expect(e.hp).toBeGreaterThanOrEqual(26);
-      expect(e.hp).toBeLessThanOrEqual(30);
+      const [min, max] = ENEMIES.slime!.hp;
+      expect(e.hp).toBeGreaterThanOrEqual(min);
+      expect(e.hp).toBeLessThanOrEqual(max);
     }
   });
 });
