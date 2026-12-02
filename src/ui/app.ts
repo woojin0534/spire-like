@@ -1,11 +1,16 @@
 // 화면 전환 컨트롤러. 런 상태는 runReducer로만 바꾸고, screen 종류에 맞는 화면을 붙인다.
-import { currentNode, createRun, runReducer } from '../core/run';
+import { createRun, currentNode, runReducer } from '../core/run';
 import type { RunAction, RunState } from '../core/types';
-import { NODE_ICON } from './art';
 import { mountCombat } from './combat';
-import { esc } from './dom';
 import { mountMap, NODE_LABEL } from './map';
-import { renderRunBar } from './runbar';
+import {
+  mountEvent,
+  mountGameOver,
+  mountRest,
+  mountReward,
+  mountShop,
+  mountTreasure,
+} from './screens';
 
 export function randomSeed(): number {
   return (Math.random() * 0xffffffff) >>> 0;
@@ -49,61 +54,42 @@ export function startApp(root: HTMLElement, seed = randomSeed()): void {
         });
         return;
       }
-      case 'node':
-        unmount = mountSimple(
-          root,
-          `${renderRunBar(run, NODE_LABEL[screen.nodeType])}
-          <div class="panel node-panel">
-            <div class="node-icon map-node--${screen.nodeType}">${NODE_ICON[screen.nodeType]}</div>
-            <h2>${esc(NODE_LABEL[screen.nodeType])}</h2>
-            <p>준비 중입니다. (마일스톤 5)</p>
-            <button class="btn btn-primary" data-action="leave">지나가기</button>
-          </div>`,
-          { leave: () => go({ type: 'leaveNode' }) },
-        );
+      case 'reward':
+        unmount = mountReward(root, run, go);
+        return;
+      case 'rest':
+        unmount = mountRest(root, run, go);
+        return;
+      case 'shop':
+        unmount = mountShop(root, run, go);
+        return;
+      case 'event':
+        unmount = mountEvent(root, run, go);
+        return;
+      case 'treasure':
+        unmount = mountTreasure(root, run, go);
         return;
       case 'gameover':
-        unmount = mountSimple(
-          root,
-          `${renderRunBar(run, screen.won ? '승리' : '패배')}
-          <div class="panel node-panel">
-            <h2 class="${screen.won ? 'win' : 'lose'}">${screen.won ? '첨탑 정복!' : '원정 실패'}</h2>
-            <p>${run.path.length}층까지 도달 · 덱 ${run.deck.length}장 · 골드 ${run.gold}</p>
-            <button class="btn btn-primary" data-action="restart">새 원정 시작</button>
-          </div>`,
-          {
-            restart: () => {
-              run = createRun(randomSeed());
-              show();
-            },
-          },
-        );
+        unmount = mountGameOver(root, run, () => {
+          run = createRun(randomSeed());
+          show();
+        });
         return;
     }
   }
 
   show();
-}
 
-/** 버튼 몇 개짜리 단순 화면. data-action 값으로 핸들러를 찾는다. Enter는 첫 번째 핸들러. */
-function mountSimple(
-  root: HTMLElement,
-  html: string,
-  handlers: Record<string, () => void>,
-): () => void {
-  root.innerHTML = `<div class="screen simple-screen">${html}</div>`;
-  const ac = new AbortController();
-  root.addEventListener(
-    'click',
-    (e) => {
-      const a = (e.target as HTMLElement).closest<HTMLElement>('[data-action]')?.dataset.action;
-      if (a && handlers[a]) handlers[a]();
-    },
-    { signal: ac.signal },
-  );
-  root.querySelector<HTMLElement>('[data-action]')?.focus();
-  return () => {
-    ac.abort();
-    root.innerHTML = '';
-  };
+  // 개발 모드 전용: 콘솔에서 화면을 바로 띄워 확인할 수 있게 한다
+  if (import.meta.env.DEV) {
+    Object.assign(window, {
+      __run: {
+        get: () => run,
+        set: (patch: Partial<RunState>) => {
+          run = { ...run, ...patch };
+          show();
+        },
+      },
+    });
+  }
 }

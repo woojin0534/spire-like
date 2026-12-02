@@ -912,3 +912,196 @@ kbd {
     display: none;
   }
 }
+
+/* ───────── 보상·휴식처·상점·이벤트 ───────── */
+.muted {
+  color: var(--muted);
+}
+.panel--wide {
+  width: min(760px, 100%);
+}
+.simple-screen > .panel {
+  margin: 4vh auto 0;
+}
+.reward-panel,
+.shop-panel {
+  width: min(640px, 100%);
+}
+.reward-panel h3 {
+  margin: 14px 0 10px;
+  font-size: 1rem;
+  color: var(--muted);
+}
+.gold-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--gold);
+  font-size: 1.1rem;
+  margin: 6px 0;
+}
+.gold-line svg,
+.price svg,
+.choice small svg {
+  width: 1em;
+  height: 1em;
+  display: inline-block;
+  vertical-align: -0.12em;
+  color: var(--gold);
+}
+.card-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  --cw: clamp(86px, 26vw, 128px);
+}
+.card-row .card:not(:disabled):hover,
+.card-grid .card[data-action]:hover {
+  transform: translateY(-6px) scale(1.04);
+  cursor: pointer;
+}
+.card-row .card,
+.card-grid .card {
+  cursor: pointer;
+}
+.card:disabled {
+  cursor: not-allowed;
+}
+.card.is-sold {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.card--rare {
+  border-color: #e8c26a;
+  box-shadow:
+    0 4px 10px #0008,
+    0 0 10px #e8c26a55,
+    inset 0 0 0 2px #ffffff22;
+}
+.card.has-price,
+.shop-cards .card {
+  margin-bottom: 22px;
+  overflow: visible;
+}
+.price {
+  position: absolute;
+  bottom: -22px;
+  left: 0;
+  right: 0;
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+.price.is-short {
+  color: var(--red);
+}
+.compare {
+  gap: 14px;
+}
+.arrow {
+  font-size: 1.6rem;
+  color: var(--gold);
+}
+.btn-row {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+.choice-row,
+.shop-services {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.choice {
+  position: relative;
+  min-width: 130px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #362e48;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  transition:
+    transform 0.12s,
+    background 0.12s;
+}
+.choice:not(:disabled):hover {
+  background: #43395a;
+  transform: translateY(-2px);
+}
+.choice:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.choice b {
+  font-size: 1.05rem;
+}
+.choice small {
+  color: var(--muted);
+}
+.choice kbd {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+.option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.option {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #362e48;
+  cursor: pointer;
+}
+.option:not(:disabled):hover {
+  background: #43395a;
+  border-color: var(--gold);
+}
+.option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.option small {
+  color: var(--red);
+}
+.event-panel p {
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.result {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  line-height: 1.8;
+  color: var(--gold);
+}
+.result li:first-child {
+  color: var(--text);
+}
+.deck-list {
+  margin: 10px 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+@media (max-width: 600px), (hover: none) {
+  .choice kbd,
+  .option kbd,
+  .btn kbd {
+    display: none;
+  }
+}

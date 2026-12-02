@@ -1,6 +1,6 @@
 // 전투 화면. 상태는 core/combat의 reducer로만 바꾸고, 여기서는 그리기와 입력만 담당한다.
 import { aliveEnemies, canPlayCard, combatReducer, getIntent, PLAYER_ENERGY } from '../core/combat';
-import { cardNeedsTarget, describeCard, getCardStats, STATUS_INFO } from '../core/cards';
+import { cardNeedsTarget, STATUS_INFO } from '../core/cards';
 import type {
   CardInstance,
   Combatant,
@@ -9,7 +9,8 @@ import type {
   CombatState,
   StatusKey,
 } from '../core/types';
-import { CARD_ART, enemyArt, ICON, PLAYER_ART } from './art';
+import { enemyArt, ICON, PLAYER_ART } from './art';
+import { renderCardFace } from './card';
 import { esc, prefersReducedMotion } from './dom';
 
 export interface CombatScreenOptions {
@@ -21,7 +22,6 @@ export interface CombatScreenOptions {
   onFinish: (result: CombatState) => void;
 }
 
-const TYPE_LABEL = { attack: '공격', skill: '스킬', power: '파워' } as const;
 const DRAG_THRESHOLD = 8;
 
 export function mountCombat(root: HTMLElement, opts: CombatScreenOptions): () => void {
@@ -167,22 +167,12 @@ export function mountCombat(root: HTMLElement, opts: CombatScreenOptions): () =>
   }
 
   function renderCard(c: CardInstance, i: number): string {
-    const stats = getCardStats(c);
     const playable = canPlayCard(state, c.uid, aliveEnemies(state)[0]?.uid);
-    const key = i < 10 ? String((i + 1) % 10) : '';
-    return `
-      <button class="card card--${stats.type} ${c.upgraded ? 'is-upgraded' : ''} ${
-        playable ? '' : 'is-unplayable'
-      } ${selected === c.uid ? 'is-selected' : ''}"
-        data-uid="${c.uid}" style="--i:${i}"
-        aria-label="${esc(`${stats.name}${c.upgraded ? '+' : ''}, 비용 ${stats.cost}, ${describeCard(c)}`)}">
-        <span class="card-cost">${stats.cost}</span>
-        <span class="card-name">${esc(stats.name)}${c.upgraded ? '+' : ''}</span>
-        <span class="card-art">${CARD_ART[stats.type]}</span>
-        <span class="card-type">${TYPE_LABEL[stats.type]}</span>
-        <span class="card-desc">${esc(describeCard(c))}</span>
-        ${key ? `<kbd class="card-key">${key}</kbd>` : ''}
-      </button>`;
+    return renderCardFace(c, {
+      className: `${playable ? '' : 'is-unplayable'} ${selected === c.uid ? 'is-selected' : ''}`,
+      key: i < 10 ? String((i + 1) % 10) : undefined,
+      attrs: `data-uid="${c.uid}"`,
+    });
   }
 
   function renderPile(kind: 'draw' | 'discard' | 'exhaust'): string {
@@ -354,7 +344,11 @@ export function mountCombat(root: HTMLElement, opts: CombatScreenOptions): () =>
       return;
     }
     if (state.phase !== 'player') {
-      if (e.key === 'Enter') opts.onFinish(state);
+      if (e.key === 'Enter') {
+        // 다음 화면에서 포커스된 버튼이 같은 Enter로 눌리지 않도록
+        e.preventDefault();
+        opts.onFinish(state);
+      }
       return;
     }
     if (e.key === 'Escape' && selected) {

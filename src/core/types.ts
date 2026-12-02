@@ -156,12 +156,51 @@ export interface GameMap {
   floors: MapNode[][];
 }
 
+export interface ShopCard {
+  defId: string;
+  price: number;
+  sold: boolean;
+}
+
 export type RunScreen =
   | { type: 'map' }
   | { type: 'combat'; nodeType: 'combat' | 'elite' | 'boss'; combat: CombatState }
-  /** 휴식처·상점·이벤트·보물 (마일스톤 5에서 채운다) */
-  | { type: 'node'; nodeType: 'rest' | 'shop' | 'event' | 'treasure' }
+  /** 전투 보상: 골드는 이미 지급됨. 카드 3장 중 1장 또는 건너뛰기 */
+  | { type: 'reward'; gold: number; cards: string[] }
+  | { type: 'rest' }
+  | { type: 'shop'; cards: ShopCard[]; removePrice: number; removeUsed: boolean }
+  /** result가 있으면 선택을 마친 상태 */
+  | { type: 'event'; eventId: string; result?: string[] }
+  | { type: 'treasure'; gold: number }
   | { type: 'gameover'; won: boolean };
+
+/** 이벤트 등 런 단위 효과 */
+export type RunEffect =
+  /** 양수 획득, 음수 잃음 */
+  | { type: 'gold'; amount: number }
+  /** 양수 회복, 음수 피해 */
+  | { type: 'hp'; amount: number }
+  | { type: 'maxHp'; amount: number }
+  /** cardId가 없으면 해당 등급(기본 일반)에서 무작위 */
+  | { type: 'addCard'; cardId?: string; rarity?: 'common' | 'rare' }
+  | { type: 'upgradeRandom'; count: number }
+  | { type: 'chance'; chance: number; success: RunEffect[]; fail: RunEffect[] };
+
+export interface EventOption {
+  label: string;
+  /** 선택 조건 */
+  requires?: { gold?: number };
+  effects: RunEffect[];
+  /** 선택 후 보여줄 문장 */
+  outcome?: string;
+}
+
+export interface EventDef {
+  id: string;
+  title: string;
+  text: string;
+  options: EventOption[];
+}
 
 export interface RunState {
   seed: number;
@@ -178,10 +217,19 @@ export interface RunState {
   screen: RunScreen;
   /** 직전 일반 전투 조합 (연속 중복 방지) */
   lastEncounter?: string;
+  /** 이미 본 이벤트 */
+  seenEvents: string[];
 }
 
 export type RunAction =
   | { type: 'chooseNode'; nodeId: string }
   | { type: 'combat'; action: CombatAction }
   | { type: 'finishCombat' }
-  | { type: 'leaveNode' };
+  | { type: 'takeRewardCard'; index: number }
+  | { type: 'restHeal' }
+  | { type: 'restUpgrade'; cardUid: string }
+  | { type: 'buyCard'; index: number }
+  | { type: 'removeCard'; cardUid: string }
+  | { type: 'eventChoice'; index: number }
+  /** 보상 건너뛰기, 상점·이벤트·보물에서 떠나기 */
+  | { type: 'leave' };
