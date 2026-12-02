@@ -13,7 +13,21 @@ import {
   mountTitle,
   mountTreasure,
 } from './screens';
+import { play, type Sfx } from './sfx';
 import { clearRun, loadRun, saveRun } from './storage';
+
+/** 런 액션별 효과음 */
+const ACTION_SFX: Partial<Record<RunAction['type'], Sfx>> = {
+  chooseNode: 'step',
+  takeRewardCard: 'card',
+  buyCard: 'coin',
+  buyRelic: 'coin',
+  removeCard: 'burn',
+  restHeal: 'heal',
+  restUpgrade: 'upgrade',
+  eventChoice: 'step',
+  leave: 'step',
+};
 
 export function randomSeed(): number {
   return (Math.random() * 0xffffffff) >>> 0;
@@ -40,7 +54,10 @@ export function startApp(root: HTMLElement): void {
   }
 
   function go(action: RunAction): void {
-    if (apply(action)) show();
+    if (!apply(action)) return;
+    const sound = ACTION_SFX[action.type];
+    if (sound) play(sound);
+    show();
   }
 
   function startNew(seed = randomSeed()): void {

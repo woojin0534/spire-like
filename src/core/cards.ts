@@ -43,16 +43,30 @@ export function cardNeedsTarget(card: CardInstance): boolean {
   return needsTarget(getCardStats(card).effects);
 }
 
-export function describeEffect(e: Effect): string {
+/** 설명문 조각. 숫자 조각은 실제 값(value)과 카드 기본값(base)을 함께 가진다 */
+export type DescPart = string | { value: number; base: number };
+
+export function describeEffectParts(e: Effect, value?: number): DescPart[] {
+  const num = (base: number): DescPart => ({ value: value ?? base, base });
   switch (e.type) {
     case 'damage': {
       const all = e.target === 'allOpponents' ? '모든 적에게 ' : '';
       const times = e.times && e.times > 1 ? ` x${e.times}` : '';
       const mult = e.strengthMultiplier ? ` (힘 효과 ${e.strengthMultiplier}배)` : '';
-      return `${all}피해 ${e.amount}${times}${mult}`;
+      return [`${all}피해 `, num(e.amount), `${times}${mult}`];
     }
     case 'block':
-      return `방어도 ${e.amount}`;
+      return ['방어도 ', num(e.amount)];
+    default:
+      return [describeEffect(e)];
+  }
+}
+
+export function describeEffect(e: Effect): string {
+  switch (e.type) {
+    case 'damage':
+    case 'block':
+      return partsToText(describeEffectParts(e));
     case 'applyStatus': {
       const name = STATUS_INFO[e.status].name;
       if (e.target === 'self') {
@@ -74,11 +88,23 @@ export function describeEffect(e: Effect): string {
   }
 }
 
-export function describeCard(card: CardInstance): string {
+export function partsToText(parts: readonly DescPart[]): string {
+  return parts.map((p) => (typeof p === 'string' ? p : String(p.value))).join('');
+}
+
+/** 카드 설명 조각. values를 주면 숫자를 실제 값으로 바꾼다 (previewCardValues 결과) */
+export function describeCardParts(
+  card: CardInstance,
+  values?: readonly (number | undefined)[],
+): DescPart[][] {
   const stats = getCardStats(card);
-  const lines = stats.effects.map(describeEffect);
-  if (stats.exhaust) lines.push('소멸');
-  return lines.join('. ');
+  const lines = stats.effects.map((e, i) => describeEffectParts(e, values?.[i]));
+  if (stats.exhaust) lines.push(['소멸']);
+  return lines;
+}
+
+export function describeCard(card: CardInstance): string {
+  return describeCardParts(card).map(partsToText).join('. ');
 }
 
 /** 덱 카드 인스턴스 생성. uid는 런 안에서만 유일하면 된다. */

@@ -179,12 +179,77 @@ export function combatReducer(state: CombatState, action: CombatAction): CombatS
     case 'endTurn': {
       const draft = structuredClone(state);
       draft.events = [];
-      endPlayerTurn(draft);
-      if (draft.phase === 'player') enemyTurn(draft);
-      if (draft.phase === 'player') startPlayerTurn(draft);
+      runEndTurn(draft);
       return draft;
     }
   }
+}
+
+/** 턴 종료를 연출용으로 쪼갠 한 단계 */
+export interface TurnStep {
+  kind: 'playerEnd' | 'enemy' | 'playerStart';
+  /** kind가 enemy일 때 행동한 적 */
+  enemyUid?: string;
+  moveName?: string;
+  /** 이 단계까지 진행한 상태. events에는 이 단계에서 생긴 것만 들어 있다 */
+  state: CombatState;
+}
+
+/**
+ * combatReducer(state, endTurn)과 같은 결과를 단계별 스냅숏으로 돌려준다.
+ * UI가 적 행동을 하나씩 보여줄 때 쓴다. 마지막 단계의 state가 최종 상태다.
+ */
+export function endTurnSteps(state: CombatState): TurnStep[] {
+  if (state.phase !== 'player') return [];
+  const d = structuredClone(state);
+  d.events = [];
+  const steps: TurnStep[] = [];
+  runEndTurn(d, (kind, enemy) => {
+    steps.push({
+      kind,
+      ...(enemy ? { enemyUid: enemy.uid, moveName: enemy.moveName } : {}),
+      state: structuredClone(d),
+    });
+    d.events = [];
+  });
+  return steps;
+}
+
+type StepHook = (kind: TurnStep['kind'], enemy?: { uid: string; moveName: string }) => void;
+
+function runEndTurn(d: CombatState, onStep?: StepHook): void {
+  endPlayerTurn(d);
+  onStep?.('playerEnd');
+  if (d.phase === 'player') enemyTurn(d, onStep);
+  if (d.phase === 'player') {
+    startPlayerTurn(d);
+    onStep?.('playerStart');
+  }
+}
+
+/** 카드에 표시할 실제 수치. effects와 같은 순서, 수치가 없는 효과는 undefined */
+export function previewCardValues(
+  state: CombatState,
+  card: CardInstance,
+  targetUid?: string,
+): (number | undefined)[] {
+  const stats = getCardStats(card);
+  const alive = aliveEnemies(state);
+  const target =
+    state.enemies.find((e) => e.uid === targetUid && e.hp > 0) ??
+    (alive.length === 1 ? alive[0] : undefined);
+  return stats.effects.map((e) => {
+    if (e.type === 'damage') {
+      return calcAttackDamage(
+        e.amount,
+        state.player.statuses,
+        target?.statuses ?? {},
+        e.strengthMultiplier,
+      );
+    }
+    if (e.type === 'block') return calcBlock(e.amount, state.player.statuses);
+    return undefined;
+  });
 }
 
 export function canPlayCard(state: CombatState, cardUid: string, targetUid?: string): boolean {
@@ -268,7 +333,7 @@ function endPlayerTurn(d: CombatState): void {
   endOfTurnStatuses(d, 'player');
 }
 
-function enemyTurn(d: CombatState): void {
+function enemyTurn(d: CombatState, onStep?: StepHook): void {
   for (const enemy of d.enemies) {
     if (enemy.hp <= 0) continue;
     enemy.block = 0;
@@ -276,10 +341,14 @@ function enemyTurn(d: CombatState): void {
     const move = def.moves[enemy.nextMove]!;
     d.log.push(`${enemy.name}: ${move.name}`);
     runEffects(d, enemy.uid, move.effects, 'player');
-    if (d.phase !== 'player') return;
+    if (d.phase !== 'player') {
+      onStep?.('enemy', { uid: enemy.uid, moveName: move.name });
+      return;
+    }
     endOfTurnStatuses(d, enemy.uid);
     enemy.moveHistory.push(enemy.nextMove);
     enemy.nextMove = chooseEnemyMove(def, enemy.moveHistory, d.rng);
+    onStep?.('enemy', { uid: enemy.uid, moveName: move.name });
   }
 }
 
